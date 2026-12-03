@@ -162,6 +162,10 @@ cliTest(
     const lower = join(directory, "opencode.json");
     const upper = join(directory, "opencode.jsonc");
     const claude = join(home, ".claude.json");
+    const ownedCommand = ["npx", "-y", PRODUCT_IDENTITY.packageName, "mcp"];
+    const environment = await registrationEnvironment(home, {
+      OPENCODE_CONFIG_DIR: directory,
+    });
     const legacy = JSON.stringify({
       mcp: {
         rea: { type: "local", command: ["/usr/bin/false"], enabled: true },
@@ -172,7 +176,7 @@ cliTest(
         servers: {
           rea: {
             type: "local",
-            command: [PRODUCT_IDENTITY.cliBinary, "mcp"],
+            command: ownedCommand,
             disabled: false,
           },
         },
@@ -182,7 +186,7 @@ cliTest(
     await writeFile(upper, native);
     const claudeOriginal = JSON.stringify({
       mcpServers: {
-        rea: { command: PRODUCT_IDENTITY.cliBinary, args: ["mcp"] },
+        rea: { command: ownedCommand[0], args: ownedCommand.slice(1) },
       },
     });
     await writeFile(claude, claudeOriginal);
@@ -190,11 +194,7 @@ cliTest(
       cli.run({
         arguments: ["uninstall", "--json"],
         cwd: home,
-        environment: {
-          HOME: home,
-          USERPROFILE: home,
-          OPENCODE_CONFIG_DIR: directory,
-        },
+        environment,
       });
     const refused = await run();
     expect(refused.exitCode, refused.stderr).toBe(1);
@@ -222,7 +222,7 @@ cliTest(
       mcp: {
         rea: {
           type: "local",
-          command: [PRODUCT_IDENTITY.cliBinary, "mcp"],
+          command: ownedCommand,
           enabled: true,
         },
       },
@@ -248,6 +248,10 @@ cliTest(
     expect(removed.exitCode, removed.stderr).toBe(0);
     expect(removed.json).toMatchObject({ status: "complete" });
     expect(await readFile(upper, "utf8")).not.toContain('"rea"');
+    expect(JSON.parse(await readFile(claude, "utf8"))).toEqual({
+      mcpServers: {},
+    });
+    expect(await readFile(`${claude}.rea.backup`, "utf8")).toBe(claudeOriginal);
   },
 );
 
