@@ -1,9 +1,13 @@
 import { access, cp, symlink } from "node:fs/promises";
+import { once } from "node:events";
 import { join, resolve } from "node:path";
+import { createInterface } from "node:readline";
 
 import { describe, expect } from "vitest";
 
 import { unsupportedRuntimeMessage } from "../../../scripts/lib/runtime-admission.mjs";
+import { childHomeEnvironment } from "../../support/cli/childHome.js";
+import { cliProcessEnvironment } from "../../support/cli/cliFixture.js";
 import { workspaceCliTest } from "../../support/cli/workspaceCliFixture.js";
 import { copyScriptsWithImports } from "../../support/scriptImportClosure.js";
 import type { TestWorkspace } from "../../support/workspace/workspaceFixture.js";
@@ -299,44 +303,56 @@ describe("runtime admission dispatch", () => {
 
 describe("executable dispatcher", () => {
   workspaceCliTest(
-    "keeps MCP stdio running while the parent responds and exits when the parent probe fails",
+    "serves MCP over stdio until the client closes stdin",
     async ({ processes, workspace }) => {
-      await installCliRuntime(
-        workspace,
-        'throw new Error("CLI runtime loaded for MCP stdio");\n',
-      );
-      await workspace.mkdir("dist/mcp");
-      await workspace.write(
-        "dist/mcp/main.js",
-        `import { mock } from "node:test";
-        export const runEntrypoint = () => {
-          mock.timers.tick(5000);
-          process.stdout.write("MCP still running\\n");
-          mock.timers.tick(5000);
-          throw new Error("MCP did not exit after losing its parent");
-        };`,
-      );
-      // Stub only the liveness probe and advance the timer without wall time.
-      const preload = `import { mock } from "node:test";
-        mock.timers.enable({ apis: ["setInterval"] });
-        let probes = 0;
-        process.kill = (pid, signal) => {
-          if (pid !== process.ppid || signal !== 0) throw new Error("unexpected parent probe");
-          if (++probes === 1) return true;
-          throw Object.assign(new Error("parent unavailable"), { code: "ESRCH" });
-        };`;
-      const result = await processes.run(
-        process.execPath,
-        [
-          "--import",
-          `data:text/javascript,${encodeURIComponent(preload)}`,
-          workspace.path("scripts/rea.mjs"),
-          "mcp",
-        ],
-        { cwd: workspace.root },
-      );
-      expect(result.exitCode, result.stderr).toBe(0);
-      expect(result.stdout).toBe("MCP still running\n");
+      for (const argument of ["mcp", "--mcp"]) {
+        const child = processes.spawn(
+          process.execPath,
+          [resolve("scripts/rea.mjs"), argument],
+          {
+            env: cliProcessEnvironment({
+              ...childHomeEnvironment(workspace.root),
+              REA_LOG_LEVEL: "silent",
+            }),
+          },
+        );
+        let stderr = "";
+        child.stderr.setEncoding("utf8");
+        child.stderr.on("data", (chunk: string) => (stderr += chunk));
+        const closed = once(child, "close");
+        const lines = createInterface({ input: child.stdout });
+        try {
+          const response = Promise.race([
+            once(lines, "line"),
+            closed.then(() => {
+              throw new Error(`MCP exited before initialization: ${stderr}`);
+            }),
+          ]);
+          child.stdin.write(
+            `${JSON.stringify({
+              jsonrpc: "2.0",
+              id: 1,
+              method: "initialize",
+              params: {
+                protocolVersion: "2025-11-25",
+                capabilities: {},
+                clientInfo: { name: "dispatcher-test", version: "1.0.0" },
+              },
+            })}\n`,
+          );
+          const [line] = await response;
+          expect(JSON.parse(String(line))).toMatchObject({
+            id: 1,
+            result: { serverInfo: { name: "rea" } },
+          });
+          expect(child.exitCode).toBeNull();
+          child.stdin.end();
+          const [code, signal] = await closed;
+          expect({ code, signal }, stderr).toEqual({ code: 0, signal: null });
+        } finally {
+          lines.close();
+        }
+      }
     },
   );
 
