@@ -517,50 +517,71 @@ it("uses static artifacts only when listing is complete, unique, and tied to thi
     expired: false,
     workflow_run: { id: 10, head_sha: sha("a") },
   };
-  const listing = (totalCount: number, ...artifacts: (typeof artifact)[]) => ({
-    total_count: totalCount,
-    artifacts,
-  });
   const runRecord = { id: 10, head_sha: sha("a") };
-  expect(selectStaticCheckArtifact(listing(1, artifact), runRecord, 1)).toBe(
-    artifact,
-  );
-  expect(
-    selectStaticCheckArtifact(listing(2, artifact), runRecord, 1),
-  ).toBeNull();
-  expect(
-    selectStaticCheckArtifact(listing(2, artifact, artifact), runRecord, 1),
-  ).toBeNull();
   expect(
     selectStaticCheckArtifact(
-      listing(1, { ...artifact, workflow_run: { id: 11, head_sha: sha("a") } }),
+      { total_count: 1, artifacts: [artifact] },
+      runRecord,
+      1,
+    ),
+  ).toBe(artifact);
+  expect(
+    selectStaticCheckArtifact(
+      { total_count: 2, artifacts: [artifact] },
       runRecord,
       1,
     ),
   ).toBeNull();
   expect(
-    selectStaticCheckArtifact(listing(1, artifact), runRecord, 2),
+    selectStaticCheckArtifact(
+      { total_count: 2, artifacts: [artifact, artifact] },
+      runRecord,
+      1,
+    ),
+  ).toBeNull();
+  expect(
+    selectStaticCheckArtifact(
+      {
+        total_count: 1,
+        artifacts: [
+          { ...artifact, workflow_run: { id: 11, head_sha: sha("a") } },
+        ],
+      },
+      runRecord,
+      1,
+    ),
+  ).toBeNull();
+  expect(
+    selectStaticCheckArtifact(
+      { total_count: 1, artifacts: [artifact] },
+      runRecord,
+      2,
+    ),
   ).toBeNull();
   const retry = { ...artifact, id: 14, name: "static-check-reports-attempt-2" };
-  const history = listing(2, artifact, retry);
+  const history = { total_count: 2, artifacts: [artifact, retry] };
   expect(selectStaticCheckArtifact(history, runRecord, 1)).toBe(artifact);
   expect(selectStaticCheckArtifact(history, runRecord, 2)).toBe(retry);
   expect(selectStaticCheckArtifact(history, runRecord, 3)).toBeNull();
   const deep = { ...artifact, id: 13, name: "static-deep-check-reports" };
   expect(
     selectStaticCheckArtifact(
-      listing(2, artifact, deep),
+      { total_count: 2, artifacts: [artifact, deep] },
       runRecord,
       1,
       "static-deep-check-reports",
     ),
   ).toBe(deep);
   expect(
-    selectStaticCheckArtifact(listing(2, artifact, deep), runRecord, 1),
+    selectStaticCheckArtifact(
+      { total_count: 2, artifacts: [artifact, deep] },
+      runRecord,
+      1,
+    ),
   ).toBe(artifact);
   expect(
     selectStaticCheckArtifact(
-      listing(2, deep, deep),
+      { total_count: 2, artifacts: [deep, deep] },
       runRecord,
       1,
       "static-deep-check-reports",

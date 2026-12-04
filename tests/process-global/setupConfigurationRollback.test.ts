@@ -622,8 +622,6 @@ it.each(["symlink", "regular", "valid-readback"] as const)(
       await vi.importActual<typeof import("node:fs/promises")>(
         "node:fs/promises",
       );
-    const original =
-      '{"mcpServers":{"rea":{"command":"npx","args":["-y","rea-agents@6.8.0","mcp"]}},"keep":"original"}\n';
     const original = `{"mcpServers":{"rea":${JSON.stringify(ownedPackageRegistration)}},"keep":"original"}\n`;
     const foreign = '{"keep":"replacement"}\n';
     await fs.writeFile(path, original);
@@ -665,8 +663,6 @@ it("uninstall retains concurrent edits to the published inode and reports failur
     await vi.importActual<typeof import("node:fs/promises")>(
       "node:fs/promises",
     );
-  const original =
-    '{"mcpServers":{"rea":{"command":"npx","args":["-y","rea-agents@6.8.0","mcp"]}},"keep":"original"}\n';
   const original = `{"mcpServers":{"rea":${JSON.stringify(ownedPackageRegistration)}},"keep":"original"}\n`;
   const edited = '{"keep":"concurrent edit"}\n';
   await fs.writeFile(path, original);
@@ -703,7 +699,6 @@ it("uninstall retains both readback and publication owners until cleanup retry",
     );
   await fs.writeFile(
     path,
-    '{"mcpServers":{"rea":{"command":"npx","args":["-y","rea-agents@6.8.0","mcp"]}}}\n',
     `{"mcpServers":{"rea":${JSON.stringify(ownedPackageRegistration)}}}\n`,
   );
   const readOwner = await ownReadHandle(path);
@@ -756,8 +751,6 @@ it("uninstall retains the exact owner of a failed initial config read", async ()
     await vi.importActual<typeof import("node:fs/promises")>(
       "node:fs/promises",
     );
-  const original =
-    '{"mcpServers":{"rea":{"command":"npx","args":["-y","rea-agents@6.8.0","mcp"]}}}\n';
   const original = `{"mcpServers":{"rea":${JSON.stringify(ownedPackageRegistration)}}}\n`;
   await fs.writeFile(path, original);
   const owner = await ownReadHandle(path);
@@ -810,7 +803,6 @@ it("uninstall close joins a publication already admitted by its host", async () 
     );
   await fs.writeFile(
     path,
-    '{"mcpServers":{"rea":{"command":"npx","args":["-y","rea-agents@6.8.0","mcp"]}}}\n',
     `{"mcpServers":{"rea":${JSON.stringify(ownedPackageRegistration)}}}\n`,
   );
   const publication = phaseGate();
@@ -982,7 +974,6 @@ it("uninstall progresses when a peer leaves a denied-close descriptor pending", 
     );
   await fs.writeFile(
     path,
-    '{"mcpServers":{"rea":{"command":"npx","args":["-y","rea-agents@6.8.0","mcp"]}}}\n',
     `{"mcpServers":{"rea":${JSON.stringify(ownedPackageRegistration)}}}\n`,
   );
   await fs.writeFile(other, "{}");
@@ -1066,8 +1057,6 @@ it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
       await vi.importActual<typeof import("node:fs/promises")>(
         "node:fs/promises",
       );
-    const original =
-      '{"mcpServers":{"rea":{"command":"npx","args":["-y","rea-agents@6.8.0","mcp"]}}}\n';
     const original = `{"mcpServers":{"rea":${JSON.stringify(ownedPackageRegistration)}}}\n`;
     await fs.writeFile(path, original);
     await fs.chmod(path, 0o400);
@@ -1115,8 +1104,6 @@ it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
       await vi.importActual<typeof import("node:fs/promises")>(
         "node:fs/promises",
       );
-    const original =
-      '{"mcpServers":{"rea":{"command":"npx","args":["-y","rea-agents@6.8.0","mcp"]}}}\n';
     const original = `{"mcpServers":{"rea":${JSON.stringify(ownedPackageRegistration)}}}\n`;
     await fs.writeFile(path, original);
     await fs.chmod(path, 0o400);
@@ -1164,8 +1151,6 @@ it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
       await vi.importActual<typeof import("node:fs/promises")>(
         "node:fs/promises",
       );
-    const original =
-      '{"mcpServers":{"rea":{"command":"npx","args":["-y","rea-agents@6.8.0","mcp"]}},"keep":true}\n';
     const original = `{"mcpServers":{"rea":${JSON.stringify(ownedPackageRegistration)}},"keep":true}\n`;
     await fs.writeFile(path, original);
     await fs.chmod(path, 0o400);
@@ -1204,7 +1189,6 @@ it.each(["setup", "uninstall"] as const)(
     const original =
       operation === "setup"
         ? '{"keep":"original"}\n'
-        : '{"mcpServers":{"rea":{"command":"npx","args":["-y","rea-agents@6.8.0","mcp"]}},"keep":"original"}\n';
         : `{"mcpServers":{"rea":${JSON.stringify(ownedPackageRegistration)}},"keep":"original"}\n`;
     const unrelated = '{"keep":"foreign"}\n';
     await fs.writeFile(path, original);
@@ -1296,8 +1280,6 @@ it.each([
       await vi.importActual<typeof import("node:fs/promises")>(
         "node:fs/promises",
       );
-    const original =
-      '{"mcpServers":{"rea":{"command":"npx","args":["-y","rea-agents@6.8.0","mcp"]}},"keep":true}\n';
     const original = `{"mcpServers":{"rea":${JSON.stringify(ownedPackageRegistration)}},"keep":true}\n`;
     const edited = '{"changed":"by client"}\n';
     await fs.writeFile(path, original);
@@ -1330,8 +1312,6 @@ it.each(["setup", "uninstall"] as const)(
       await vi.importActual<typeof import("node:fs/promises")>(
         "node:fs/promises",
       );
-    const original =
-      '{"mcpServers":{"rea":{"command":"npx","args":["-y","rea-agents@6.8.0","mcp"]}},"keep":true}\n';
     const original = `{"mcpServers":{"rea":${JSON.stringify(ownedPackageRegistration)}},"keep":true}\n`;
     const edited = '{"changed":"during staging"}\n';
     await fs.writeFile(path, original);
@@ -1385,7 +1365,6 @@ it.each(["setup", "uninstall"] as const)(
       );
     await fs.writeFile(
       path,
-      '{"mcpServers":{"rea":{"command":"npx","args":["-y","rea-agents@6.8.0","mcp"]}},"keep":true}\n',
       `{"mcpServers":{"rea":${JSON.stringify(ownedPackageRegistration)}},"keep":true}\n`,
     );
     state.failReadback = false;
@@ -1527,8 +1506,6 @@ it.each(["setup", "uninstall"] as const)(
     await fs.mkdir(selected);
     await fs.mkdir(foreign);
     await fs.symlink(selected, alias, "dir");
-    const original =
-      '{"mcpServers":{"rea":{"command":"npx","args":["-y","rea-agents@6.8.0","mcp"]}},"keep":true}\n';
     const original = `{"mcpServers":{"rea":${JSON.stringify(ownedPackageRegistration)}},"keep":true}\n`;
     const unrelated = '{"foreign":true}\n';
     await fs.writeFile(join(selected, "client.json"), original);

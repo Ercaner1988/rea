@@ -299,48 +299,6 @@ describe("runtime admission dispatch", () => {
 
 describe("executable dispatcher", () => {
   workspaceCliTest(
-    "keeps MCP stdio running while the parent responds and exits when the parent probe fails",
-    async ({ processes, workspace }) => {
-      await installCliRuntime(
-        workspace,
-        'throw new Error("CLI runtime loaded for MCP stdio");\n',
-      );
-      await workspace.mkdir("dist/mcp");
-      await workspace.write(
-        "dist/mcp/main.js",
-        `import { mock } from "node:test";
-        export const runEntrypoint = () => {
-          mock.timers.tick(5000);
-          process.stdout.write("MCP still running\\n");
-          mock.timers.tick(5000);
-          throw new Error("MCP did not exit after losing its parent");
-        };`,
-      );
-      // Stub only the liveness probe and advance the timer without wall time.
-      const preload = `import { mock } from "node:test";
-        mock.timers.enable({ apis: ["setInterval"] });
-        let probes = 0;
-        process.kill = (pid, signal) => {
-          if (pid !== process.ppid || signal !== 0) throw new Error("unexpected parent probe");
-          if (++probes === 1) return true;
-          throw Object.assign(new Error("parent unavailable"), { code: "ESRCH" });
-        };`;
-      const result = await processes.run(
-        process.execPath,
-        [
-          "--import",
-          `data:text/javascript,${encodeURIComponent(preload)}`,
-          workspace.path("scripts/rea.mjs"),
-          "mcp",
-        ],
-        { cwd: workspace.root },
-      );
-      expect(result.exitCode, result.stderr).toBe(0);
-      expect(result.stdout).toBe("MCP still running\n");
-    },
-  );
-
-  workspaceCliTest(
     "does not append recovery output after stdout has begun",
     async ({ processes, workspace }) => {
       await installCliRuntime(

@@ -24,8 +24,8 @@ import {
 } from "./analysisViewParent.js";
 import {
   boundedViewLimitations,
-  byteBoundedItemsPage,
   completeWithinViewCoverage,
+  pageViewCoverage,
 } from "./analysisViewCoverage.js";
 import {
   ownedView,
@@ -305,7 +305,14 @@ export const projectAndroidReferencesView = (
     page: Result<ByteBoundedRows<Row>, AnalysisResourceConstraintError>,
   ) => {
     if (!page.ok) return page;
-    return ok(byteBoundedItemsPage({ ...context, ...header }, page.value));
+    const { rows: items, byte_limited, total } = page.value;
+    return ok({
+      ...context,
+      ...header,
+      items,
+      byte_limited,
+      coverage: pageViewCoverage(view.offset, items.length, total),
+    });
   };
   return view.facet === "top-classes"
     ? finish({ facet: view.facet, view }, topClassesPage(trace, view, owner))

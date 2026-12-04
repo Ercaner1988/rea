@@ -127,10 +127,15 @@ const readConstant = (
     case 10:
     case 11:
     case 12:
-    case 15:
     case 17:
     case 18:
-      pool.first[index] = tag === 15 ? cursor.u1() : cursor.u2();
+      pool.first[index] = cursor.u2();
+      pool.second[index] = cursor.u2();
+      if (pool.first[index] === null || pool.second[index] === null)
+        return false;
+      break;
+    case 15:
+      pool.first[index] = cursor.u1();
       pool.second[index] = cursor.u2();
       if (pool.first[index] === null || pool.second[index] === null)
         return false;

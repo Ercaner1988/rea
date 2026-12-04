@@ -96,11 +96,15 @@ it("rechecks registration ownership after preflight before creating any backup",
   };
   await writeFile(
     configPath,
-    '{"mcpServers":{"rea":{"command":"npx","args":["-y","rea-agents@6.8.0","mcp"]}}}',
     `{"mcpServers":{"rea":${JSON.stringify(ownedPackageRegistration)}}}`,
   );
   expect(
-    await inspectClientConfiguration(client, {}, ["rea", "mcp"]),
+    await inspectClientConfiguration(client, {}, [
+      "npx",
+      "-y",
+      "rea-agents@6.8.0",
+      "mcp",
+    ]),
   ).toMatchObject({ status: "update" });
   const replacement =
     '{"mcpServers":{"rea":{"command":"other","args":["mcp"]}}}';
@@ -146,9 +150,6 @@ it("blocks an inherited foreign row before planning creation of a missing write 
   });
 });
 
-it.each(["foreign", "owned"])(
-  "rechecks an inherited %s launcher after preflight for a policy fragment",
-  async (command) => {
 it.each([
   { identity: "foreign", command: ["other", "mcp"] },
   { identity: "owned", command: ownedPackageCommand },
@@ -167,7 +168,6 @@ it.each([
     };
     await writeFile(
       lower,
-      '{"mcp":{"rea":{"type":"local","command":["npx","-y","rea-agents@6.8.0","mcp"]}}}',
       JSON.stringify({
         mcp: { rea: { type: "local", command: ownedPackageCommand } },
       }),
@@ -181,22 +181,6 @@ it.each([
     await writeFile(
       lower,
       JSON.stringify({
-        mcp: {
-          rea: {
-            type: "local",
-            command:
-              command === "foreign"
-                ? ["other", "mcp"]
-                : ["npx", "-y", "rea-agents@6.9.0", "mcp"],
-          },
-        },
-      }),
-    );
-    const result = await configureClientConfiguration(client, {}, [
-      "rea",
-      "mcp",
-    ]);
-    if (command === "foreign") {
         mcp: { rea: { type: "local", command } },
       }),
     );

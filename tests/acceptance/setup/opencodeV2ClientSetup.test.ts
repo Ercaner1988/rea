@@ -33,7 +33,6 @@ const layeredOpenCode = async (
       servers: {
         rea: {
           type: "local",
-          command: ["npx", "-y", "rea-agents@6.6.0", "mcp"],
           command: ownedPackageCommand,
           disabled,
           environment: { REA_MCP_OUTPUT_SCHEMA_PROFILE: "off" },
