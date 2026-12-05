@@ -11,6 +11,10 @@ import {
 import { join } from "node:path";
 import { expect } from "vitest";
 import { PRODUCT_IDENTITY } from "../../../src/identity.js";
+import {
+  ownedPackageCommand,
+  ownedPackageRegistration,
+} from "../../fixtures/ownedPackageRegistration.js";
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 import { cliTest } from "../../support/cli/cliFixture.js";
 import { registrationEnvironment } from "../../support/cli/registrationEnvironment.js";
@@ -177,6 +181,7 @@ cliTest(
           rea: {
             type: "local",
             command: ownedCommand,
+            command: ownedPackageCommand,
             disabled: false,
           },
         },
@@ -187,6 +192,7 @@ cliTest(
     const claudeOriginal = JSON.stringify({
       mcpServers: {
         rea: { command: ownedCommand[0], args: ownedCommand.slice(1) },
+        rea: ownedPackageRegistration,
       },
     });
     await writeFile(claude, claudeOriginal);
@@ -223,6 +229,7 @@ cliTest(
         rea: {
           type: "local",
           command: ownedCommand,
+          command: ownedPackageCommand,
           enabled: true,
         },
       },
