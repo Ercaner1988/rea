@@ -1,9 +1,13 @@
 import { access, cp, symlink } from "node:fs/promises";
+import { once } from "node:events";
 import { join, resolve } from "node:path";
+import { createInterface } from "node:readline";
 
 import { describe, expect } from "vitest";
 
 import { unsupportedRuntimeMessage } from "../../../scripts/lib/runtime-admission.mjs";
+import { childHomeEnvironment } from "../../support/cli/childHome.js";
+import { cliProcessEnvironment } from "../../support/cli/cliFixture.js";
 import { workspaceCliTest } from "../../support/cli/workspaceCliFixture.js";
 import { copyScriptsWithImports } from "../../support/scriptImportClosure.js";
 import type { TestWorkspace } from "../../support/workspace/workspaceFixture.js";
@@ -299,6 +303,61 @@ describe("runtime admission dispatch", () => {
 
 describe("executable dispatcher", () => {
   workspaceCliTest(
+    "serves MCP over stdio until the client closes stdin",
+    async ({ processes, workspace }) => {
+      for (const argument of ["mcp", "--mcp"]) {
+        const child = processes.spawn(
+          process.execPath,
+          [resolve("scripts/rea.mjs"), argument],
+          {
+            env: cliProcessEnvironment({
+              ...childHomeEnvironment(workspace.root),
+              REA_LOG_LEVEL: "silent",
+            }),
+          },
+        );
+        let stderr = "";
+        child.stderr.setEncoding("utf8");
+        child.stderr.on("data", (chunk: string) => (stderr += chunk));
+        const closed = once(child, "close");
+        const lines = createInterface({ input: child.stdout });
+        try {
+          const response = Promise.race([
+            once(lines, "line"),
+            closed.then(() => {
+              throw new Error(`MCP exited before initialization: ${stderr}`);
+            }),
+          ]);
+          child.stdin.write(
+            `${JSON.stringify({
+              jsonrpc: "2.0",
+              id: 1,
+              method: "initialize",
+              params: {
+                protocolVersion: "2025-11-25",
+                capabilities: {},
+                clientInfo: { name: "dispatcher-test", version: "1.0.0" },
+              },
+            })}\n`,
+          );
+          const [line] = await response;
+          expect(JSON.parse(String(line))).toMatchObject({
+            id: 1,
+            result: { serverInfo: { name: "rea" } },
+          });
+          expect(child.exitCode).toBeNull();
+          child.stdin.end();
+          const [code, signal] = await closed;
+          expect({ code, signal }, stderr).toEqual({ code: 0, signal: null });
+        } finally {
+          lines.close();
+        }
+      }
+    },
+  );
+
+  workspaceCliTest(
+
     "does not append recovery output after stdout has begun",
     async ({ processes, workspace }) => {
       await installCliRuntime(
